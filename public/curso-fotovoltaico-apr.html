@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Curso Técnico: Sistemas FV + BESS para APR en Chile</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --solar:   #f59e0b;
+      --bess:    #3b82f6;
+      --grid:    #ef4444;
+      --apr:     #10b981;
+      --dark:    #0f172a;
+      --mid:     #1e293b;
+      --panel:   #1e3a5f;
+      --text:    #e2e8f0;
+      --muted:   #94a3b8;
+      --border:  #334155;
+      --accent:  #0ea5e9;
+      --warn:    #f59e0b;
+      --ok:      #22c55e;
+      --danger:  #ef4444;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+    a { color: var(--accent); }
+
+    /* ── Layout ───────────────────────────────────────────────── */
+    .wrapper  { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+    .two-col  { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .three-col{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.2rem; }
+    @media(max-width:720px){
+      .two-col, .three-col { grid-template-columns: 1fr; }
+      .flow { flex-direction: column; }
+      .flow-arrow { transform: rotate(90deg); justify-content: center; padding: .5rem 0; }
+      .flow-node { border-right: none; border-bottom: 1px solid var(--border); }
+      .flow-node:last-child { border-bottom: none; }
+    }
+
+    /* ── Hero ─────────────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, #0c1a2e 0%, #0e3460 60%, #0f4c81 100%);
+      border-bottom: 3px solid var(--solar);
+      padding: 3.5rem 2rem 2.5rem;
+      text-align: center;
+    }
+    .hero h1 { font-size: 2rem; font-weight: 800; color: #fff; margin-bottom: .5rem; }
+    .hero .sub { font-size: 1.05rem; color: var(--solar); font-weight: 600; margin-bottom: 1rem; }
+    .hero p   { color: var(--muted); max-width: 740px; margin: 0 auto; }
+    .badge-row{ display:flex; gap:.6rem; flex-wrap:wrap; justify-content:center; margin-top:1.2rem; }
+    .badge { background:#ffffff18; border:1px solid #ffffff28; border-radius:99px;
+             padding:.25rem .9rem; font-size:.78rem; color:#cbd5e1; }
+
+    /* ── TOC ──────────────────────────────────────────────────── */
+    .toc { background: var(--mid); border:1px solid var(--border);
+           border-left:4px solid var(--accent); border-radius:8px;
+           padding:1.5rem; margin: 2rem 0; }
+    .toc h2 { font-size:1rem; color:var(--accent); margin-bottom:.8rem; text-transform:uppercase; letter-spacing:.05em; }
+    .toc ol  { padding-left:1.4rem; }
+    .toc li  { margin:.25rem 0; }
+    .toc a   { color:var(--text); text-decoration:none; }
+    .toc a:hover{ color:var(--solar); }
+
+    /* ── Module Headers ───────────────────────────────────────── */
+    .module {
+      margin-top: 3rem;
+      border-top: 2px solid var(--border);
+      padding-top: 2rem;
+    }
+    .mod-tag {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: .2rem .7rem;
+      border-radius: 4px;
+      margin-bottom: .5rem;
+    }
+    h2.mod-title { font-size: 1.55rem; color: #fff; margin-bottom: .3rem; }
+    .mod-desc    { color: var(--muted); margin-bottom: 1.5rem; }
+
+    /* ── Cards / Panels ───────────────────────────────────────── */
+    .card {
+      background: var(--mid);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.3rem 1.4rem;
+    }
+    .card h3 { font-size: 1rem; color: var(--accent); margin-bottom: .6rem; }
+    .card p, .card li { color: var(--muted); font-size: .9rem; }
+    .card ul { padding-left: 1.2rem; }
+    .card li { margin: .2rem 0; }
+
+    /* ── Info box ─────────────────────────────────────────────── */
+    .info-box {
+      border-radius: 8px; padding: 1rem 1.2rem; margin: 1rem 0;
+      border-left: 4px solid;
+    }
+    .info-box.warn  { background:#422006; border-color: var(--warn); }
+    .info-box.ok    { background:#052e16; border-color: var(--ok); }
+    .info-box.info  { background:#0c1f3f; border-color: var(--accent); }
+    .info-box.danger{ background:#450a0a; border-color: var(--danger); }
+    .info-box strong{ display:block; margin-bottom:.3rem; }
+    .info-box.warn  strong{ color: var(--warn); }
+    .info-box.ok    strong{ color: var(--ok); }
+    .info-box.info  strong{ color: var(--accent); }
+    .info-box.danger strong{ color: var(--danger); }
+    .info-box p { color: var(--muted); font-size: .9rem; }
+
+    /* ── Tables ───────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    thead tr { background: var(--panel); }
+    th { padding: .65rem 1rem; text-align: left; color: var(--accent);
+         border-bottom: 2px solid var(--border); white-space: nowrap; }
+    td { padding: .6rem 1rem; border-bottom: 1px solid var(--border); color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1e293b80; }
+    .tag-ok   { color: var(--ok);     font-weight: 700; }
+    .tag-warn { color: var(--warn);   font-weight: 700; }
+    .tag-no   { color: var(--danger); font-weight: 700; }
+
+    /* ── Flow Diagram ─────────────────────────────────────────── */
+    .flow {
+      display: flex; align-items: stretch; gap: 0;
+      background: var(--mid); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; margin: 1.5rem 0;
+      flex-wrap: wrap;
+    }
+    .flow-node {
+      flex: 1; min-width: 140px;
+      padding: 1.1rem .9rem; text-align: center;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+    .flow-node:last-child { border-right: none; }
+    .flow-icon { font-size: 2rem; display:block; margin-bottom:.3rem; }
+    .flow-label{ font-size: .78rem; font-weight: 700; text-transform: uppercase;
+                 letter-spacing:.04em; color: var(--text); }
+    .flow-sub  { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+    .fn-solar  { background: #2d1f00; }
+    .fn-inv    { background: #0c2340; }
+    .fn-bess   { background: #0a1f3a; }
+    .fn-grid   { background: #1a0a0a; }
+    .fn-load   { background: #0a1f15; }
+    .flow-arrow{ display:flex; align-items:center; color:var(--border);
+                 font-size: 1.4rem; padding: 0 .3rem; background:var(--mid); }
+
+    /* ── Checklist ────────────────────────────────────────────── */
+    .checklist { list-style: none; padding: 0; }
+    .checklist li {
+      display: flex; align-items: flex-start; gap: .8rem;
+      padding: .55rem 0; border-bottom: 1px solid var(--border);
+      font-size: .9rem; color: var(--muted);
+    }
+    .checklist li:last-child{ border-bottom: none; }
+    .chk-box {
+      width: 18px; height: 18px; border: 2px solid var(--border);
+      border-radius: 4px; flex-shrink: 0; margin-top:.1rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .chk-box.ok    { border-color: var(--ok);   background: #052e16; }
+    .chk-box.warn  { border-color: var(--warn);  background: #422006; }
+    .chk-box span  { font-size: .75rem; font-weight: 800; }
+    .chk-box.ok  span{ color: var(--ok);   }
+    .chk-box.warn span{ color: var(--warn); }
+    .chk-meta { font-size: .75rem; color: #475569; display: block; }
+
+    /* ── Image Placeholder ────────────────────────────────────── */
+    .img-ph {
+      background: linear-gradient(135deg, var(--panel) 0%, #0c2340 100%);
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: .6rem; padding: 2rem;
+      text-align: center; color: var(--muted);
+      font-size: .85rem; min-height: 180px;
+      margin: 1rem 0;
+    }
+    .img-ph .ph-icon { font-size: 2.5rem; opacity: .5; }
+    .img-ph .ph-title{ font-weight:700; color: var(--text); font-size:.9rem; }
+
+    /* ── Metric Pill ──────────────────────────────────────────── */
+    .metrics { display:flex; gap:1rem; flex-wrap:wrap; margin:1rem 0; }
+    .metric {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: .9rem 1.3rem; min-width: 130px; text-align:center;
+    }
+    .metric .val { font-size: 1.6rem; font-weight: 800; color: var(--solar); }
+    .metric .lbl { font-size: .72rem; color: var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+
+    /* ── Timeline ─────────────────────────────────────────────── */
+    .timeline { border-left: 3px solid var(--accent); padding-left:1.5rem; margin:1rem 0; }
+    .tl-item  { position:relative; margin-bottom:1.4rem; }
+    .tl-dot   {
+      position:absolute; left:-1.85rem; top:.3rem;
+      width:14px; height:14px; border-radius:50%;
+      background: var(--accent); border: 2px solid var(--dark);
+    }
+    .tl-item h4 { font-size:.9rem; color:var(--text); }
+    .tl-item p  { font-size:.83rem; color:var(--muted); margin-top:.15rem; }
+
+    /* ── Formula box ──────────────────────────────────────────── */
+    .formula {
+      background: #090f1a; border: 1px solid var(--border);
+      border-left: 4px solid var(--solar);
+      border-radius: 6px; padding: .9rem 1.2rem;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: .88rem; color: var(--solar);
+      margin: .8rem 0;
+    }
+    .formula .comment { color: var(--muted); font-style: italic; }
+
+    /* ── Section separator ────────────────────────────────────── */
+    hr.sep { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+
+    /* ── Sources ──────────────────────────────────────────────── */
+    .sources { background: var(--mid); border:1px solid var(--border);
+               border-radius: 8px; padding:1.2rem 1.4rem; margin-top:2rem; }
+    .sources h3{ color:var(--accent); font-size:.9rem; margin-bottom:.6rem; text-transform:uppercase; }
+    .sources ul{ padding-left:1.2rem; }
+    .sources li{ color:var(--muted); font-size:.82rem; margin:.25rem 0; }
+
+    /* ── Print ────────────────────────────────────────────────── */
+    @media print {
+      body { background:#fff !important; color:#111 !important; }
+      .card, .flow, .info-box, .toc, .formula {
+        background:#fff !important; color:#111 !important;
+        border-color:#ccc !important; box-shadow:none !important;
+      }
+      .card h3, .card p, .card li, .flow-node, .flow-label,
+      .flow-sub, .formula, .formula .comment { color:#111 !important; }
+      .fn-solar, .fn-inv, .fn-bess, .fn-grid, .fn-load { background:#f8fafc !important; }
+      thead tr { background:#f1f5f9 !important; }
+      th, td { color:#111 !important; border-color:#cbd5e1 !important; }
+      .muted, .mod-desc { color:#555 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HERO ═══════════════════════════ -->
+<header class="hero">
+  <h1>⚡ Sistemas FV + BESS para Agua Potable Rural</h1>
+  <div class="sub">Curso Técnico de Lectura Rápida — Proyectos &lt; 100 kW | Ley 21.118 Netbilling</div>
+  <p>Diseño, dimensionamiento, normativa SEC, economía energética y reposición de activos para sistemas de bombeo APR con generación distribuida solar y almacenamiento.</p>
+  <div class="badge-row">
+    <span class="badge">🇨🇱 Chile</span>
+    <span class="badge">Ley 21.118 Netbilling</span>
+    <span class="badge">RIC N°6 / N°8 SEC</span>
+    <span class="badge">IEC 62109 / IEC 62619</span>
+    <span class="badge">Minería de Energía 2024</span>
+    <span class="badge">BESS LFP / NMC</span>
+    <span class="badge">APR — DGA</span>
+  </div>
+</header>
+
+<div class="wrapper">
+
+<!-- ═══════════════════════════ TOC ═══════════════════════════ -->
+<nav class="toc">
+  <h2>📋 Índice del Curso</h2>
+  <ol>
+    <li><a href="#m1">Módulo 1 — Contexto APR y Fundamentos FV</a></li>
+    <li><a href="#m2">Módulo 2 — Arquitectura del Sistema: AC vs DC Coupling</a></li>
+    <li><a href="#m3">Módulo 3 — BESS: Tecnologías, Sizing y Control</a></li>
+    <li><a href="#m4">Módulo 4 — Flujo de Energía y Lógica de Control</a></li>
+    <li><a href="#m5">Módulo 5 — Economía Energética: Netbilling y Precio de Energía</a></li>
+    <li><a href="#m6">Módulo 6 — Reposición de Activos y Desvalorización</a></li>
+    <li><a href="#m7">Módulo 7 — Checklist Normativa SEC y Tramitación</a></li>
+    <li><a href="#m8">Módulo 8 — Caso Práctico Completo APR</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════════════════ MÓDULO 1 ═══════════════════════════ -->
+<section class="module" id="m1">
+  <span class="mod-tag">Módulo 1</span>
+  <h2 class="mod-title">Contexto APR y Fundamentos FV</h2>
+  <p class="mod-desc">Por qué el sector APR es el caso de uso ideal para FV + BESS y qué debemos saber antes de diseñar.</p>
+
+  <div class="two-col">
+    <div class="card">
+      <h3>🏘️ ¿Qué es una APR?</h3>
+      <ul>
+        <li>Sistema de Agua Potable Rural gestionado por comunidades (comités APR).</li>
+        <li>Financiados por el MOP — Programa APR desde 1964.</li>
+        <li>~1.800 sistemas activos en Chile (≈ 2 millones de personas).</li>
+        <li>Carga dominante: <strong>motobomba sumergible</strong> (1 – 22 kW típico).</li>
+        <li>Operación cíclica: mañana y tarde/noche principalmente.</li>
+        <li>Tarifas eléctricas: BT1 o MT2 de distribuidoras (alta tarifa kWh).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>☀️ Por qué FV + BESS es ideal para APR</h3>
+      <ul>
+        <li>Perfil solar coincide con demanda de bombeo diurna.</li>
+        <li>BESS permite operar en horario nocturno sin red o con respaldo.</li>
+        <li>Reducción de cuenta eléctrica 60–85% comprobada en proyectos piloto.</li>
+        <li>Continuidad ante cortes de red (resiliencia hídrica).</li>
+        <li>Inyección de excedentes = ingresos bajo Netbilling (Ley 21.118).</li>
+        <li>Vida útil de paneles (25–30 años) supera horizonte de evaluación.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="img-ph">
+    <div class="ph-icon">🗺️</div>
+    <div class="ph-title">IMAGEN: Diagrama de ubicación geográfica APR típica</div>
+    <span>Captación → Pozo → Bomba sumergible → Estanque elevado → Red de distribución comunitaria</span>
+    <span style="font-size:.75rem; color:#475569;">[ Reemplazar con plano esquemático del sistema APR ]</span>
+  </div>
+
+  <h3 style="color:var(--accent); margin:1.5rem 0 .7rem;">Conceptos FV básicos de referencia rápida</h3>
+  <div class="three-col">
+    <div class="card">
+      <h3>Irradiación (HSP)</h3>
+      <p>Horas Sol Pico = kWh/m²/día. Chile central: 4.5–6.5 HSP. Atacama: hasta 9 HSP.</p>
+      <div class="formula">E_FV = Ppico × HSP × η_sistema</div>
+    </div>
+    <div class="card">
+      <h3>Performance Ratio (PR)</h3>
+      <p>Eficiencia global del sistema. Valor target: <strong>PR ≥ 0.80</strong> para proyectos bien diseñados.</p>
+      <div class="formula">PR = E_real / (Ppico × HSP)</div>
+    </div>
+    <div class="card">
+      <h3>Autoconsumo vs Inyección</h3>
+      <p>Prioridad 1: consumo propio. Prioridad 2: carga de BESS. Prioridad 3: inyección a red.</p>
+    </div>
+  </div>
+
+  <div class="info-box warn">
+    <strong>⚠️ Punto crítico de diseño APR</strong>
+    <p>La carga de bombeo es inelástica: la bomba debe operar aunque no haya sol. El BESS no es opcional — es el habilitador de continuidad operativa y el argumento central del negocio.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ MÓDULO 2 ═══════════════════════════ -->
+<section class="module" id="m2">
+  <span class="mod-tag">Módulo 2</span>
+  <h2 class="mod-title">Arquitectura del Sistema: AC vs DC Coupling</h2>
+  <p class="mod-desc">La elección de arquitectura define costo, eficiencia, escalabilidad y la estrategia de control. Comprender esto es crítico antes de especificar cualquier equipo.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Criterio</th>
+          <th>AC Coupling</th>
+          <th>DC Coupling</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Esquema</strong></td>
+          <td>FV → Inversor string → Bus AC → Cargador AC/DC → BESS</td>
+          <td>FV → MPPT/Cargador solar → Bus DC → Inversor híbrido → AC</td>
+        </tr>
+        <tr>
+          <td><strong>Eficiencia carga BESS desde FV</strong></td>
+          <td><span class="tag-warn">85–90%</span> (doble conversión)</td>
+          <td><span class="tag-ok">92–97%</span> (conversión única)</td>
+        </tr>
+        <tr>
+          <td><strong>Costo instalación</strong></td>
+          <td><span class="tag-warn">Mayor</span> (2 inversores + cargador)</td>
+          <td><span class="tag-ok">Menor</span> (inversor híbrido integrado)</td>
+        </tr>
+        <tr>
+          <td><strong>Escalabilidad FV</strong></td>
+          <td><span class="tag-ok">Alta</span> — agregar strings fácilmente</td>
+          <td><span class="tag-warn">Limitada</span> por entradas MPPT del inversor</td>
+        </tr>
+        <tr>
+          <td><strong>Operación isla (off-grid)</strong></td>
+          <td><span class="tag-warn">Compleja</span> — requiere gestión activa</td>
+          <td><span class="tag-ok">Nativa</span> en inversores híbridos modernos</td>
+        </tr>
+        <tr>
+          <td><strong>Retrofit en instalación existente</strong></td>
+          <td><span class="tag-ok">Sencillo</span> — se conecta al bus AC existente</td>
+          <td><span class="tag-warn">Requiere</span> reemplazar inversor string</td>
+        </tr>
+        <tr>
+          <td><strong>Gestión de excedentes Netbilling</strong></td>
+          <td><span class="tag-ok">Directa</span> desde inversor string</td>
+          <td><span class="tag-ok">Directa</span> desde inversor híbrido</td>
+        </tr>
+        <tr>
+          <td><strong>Equipo típico &lt; 100 kW APR</strong></td>
+          <td>Fronius Symo + BYD HVM / SolarEdge + LG Chem</td>
+          <td>Victron Quattro + MPPT / Huawei SUN2000 + Luna2000</td>
+        </tr>
+        <tr>
+          <td><strong>Recomendación APR nueva instalación</strong></td>
+          <td>—</td>
+          <td><span class="tag-ok">✔ PREFERIDO</span></td>
+        </tr>
+        <tr>
+          <td><strong>Recomendación APR retrofit</strong></td>
+          <td><span class="tag-ok">✔ PREFERIDO</span></td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two-col" style="margin-top:1.5rem;">
+    <div class="img-ph" style="min-height:220px;">
+      <div class="ph-icon">🔄</div>
+      <div class="ph-title">DIAGRAMA: AC Coupling</div>
+      <span>Paneles → Inversor String (grid-tie) → Medidor Netbilling → Red → Bus AC → Cargador Bidireccional → BESS → Bomba APR</span>
+      <span style="font-size:.75rem;color:#475569;">[ Incluir diagrama unifilar con flujos diferenciados por color ]</span>
+    </div>
+    <div class="img-ph" style="min-height:220px;">
+      <div class="ph-icon">⚡</div>
+      <div class="ph-title">DIAGRAMA: DC Coupling</div>
+      <span>Paneles → Bus DC → MPPT + Inversor Híbrido → BESS ↔ Cargas AC → Medidor Netbilling → Red</span>
+      <span style="font-size:.75rem;color:#475569;">[ Incluir diagrama unifilar con flujos diferenciados por color ]</span>
+    </div>
+  </div>
+
+  <div class="info-box info">
+    <strong>💡 Regla práctica para APR &lt; 30 kW</strong>
+    <p>Usar inversor híbrido DC-coupled con MPPT integrado (Victron, Huawei, Growatt). Para APR 30–100 kW evaluar AC Coupling con inversor string certificado SEC + BESS AC-coupled (BYD, CATL, Pylontech) para aprovechar economías de escala en equipos string.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ MÓDULO 3 ═══════════════════════════ -->
+<section class="module" id="m3">
+  <span class="mod-tag">Módulo 3</span>
+  <h2 class="mod-title">BESS: Tecnologías, Sizing y Control</h2>
+  <p class="mod-desc">El banco de baterías es el activo más costoso, más sensible y con mayor impacto en el LCOE del proyecto.</p>
+
+  <h3 style="color:var(--accent); margin-bottom:.8rem;">Comparativa de Químicas de Batería</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Parámetro</th>
+          <th>LFP (LiFePO₄)</th>
+          <th>NMC (Li-NiMnCo)</th>
+          <th>Plomo-Ácido AGM</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Densidad energética</td>
+          <td>120–160 Wh/kg</td>
+          <td>150–250 Wh/kg</td>
+          <td>30–50 Wh/kg</td>
+        </tr>
+        <tr>
+          <td>Ciclos a 80% DoD</td>
+          <td><span class="tag-ok">3.500–6.000</span></td>
+          <td>1.000–2.000</td>
+          <td>300–500</td>
+        </tr>
+        <tr>
+          <td>Vida útil calendario</td>
+          <td><span class="tag-ok">12–15 años</span></td>
+          <td>8–12 años</td>
+          <td>3–5 años</td>
+        </tr>
+        <tr>
+          <td>Seguridad térmica</td>
+          <td><span class="tag-ok">Alta</span> — riesgo thermal runaway muy bajo</td>
+          <td><span class="tag-warn">Media</span> — requiere BMS avanzado</td>
+          <td><span class="tag-ok">Alta</span> — tecnología madura</td>
+        </tr>
+        <tr>
+          <td>Eficiencia ciclo (round-trip)</td>
+          <td><span class="tag-ok">95–97%</span></td>
+          <td>92–96%</td>
+          <td>75–85%</td>
+        </tr>
+        <tr>
+          <td>Temperatura operación</td>
+          <td>-20°C a 60°C</td>
+          <td>-20°C a 50°C</td>
+          <td>-20°C a 40°C</td>
+        </tr>
+        <tr>
+          <td>Precio referencial (USD/kWh)</td>
+          <td>~120–160</td>
+          <td>~140–200</td>
+          <td>~80–120</td>
+        </tr>
+        <tr>
+          <td>Recomendación APR</td>
+          <td><span class="tag-ok">✔✔ PRIMERA OPCIÓN</span></td>
+          <td><span class="tag-warn">Casos específicos</span></td>
+          <td><span class="tag-no">✘ No recomendado</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr class="sep"/>
+
+  <h3 style="color:var(--accent); margin-bottom:.8rem;">Metodología de Sizing del BESS</h3>
+  <div class="two-col">
+    <div>
+      <p style="color:var(--muted); margin-bottom:.8rem;">El dimensionamiento parte de la <strong>autonomía requerida</strong> y el <strong>estado de carga mínimo</strong> que protege la batería (DoD máximo).</p>
+      <div class="formula">
+        E_BESS_útil = P_bomba [kW] × t_operación_nocturna [h]<br/>
+        <span class="comment">// + margen de seguridad 15–20%</span>
+      </div>
+      <div class="formula">
+        E_BESS_nominal = E_BESS_útil / DoD_max<br/>
+        <span class="comment">// DoD_max = 0.80 para LFP en APR</span>
+      </div>
+      <div class="formula">
+        C_rate = P_bomba / E_BESS_nominal<br/>
+        <span class="comment">// Target: C_rate ≤ 0.5C para LFP</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📊 Ejemplo APR 7.5 kW</h3>
+      <ul>
+        <li>Bomba: 7.5 kW nominal, FP 0.85 → 8.8 kVA</li>
+        <li>Bombeo nocturno: 4 horas/día</li>
+        <li>E_útil = 7.5 × 4 = 30 kWh</li>
+        <li>E_nominal = 30 / 0.80 = <strong>37.5 kWh</strong></li>
+        <li>Solución: 40 kWh LFP (ej. BYD HVS 40.0)</li>
+        <li>C_rate = 7.5 / 40 = 0.19C ✔ (muy saludable)</li>
+        <li>Autonomía total sin FV: ~4.3 h bomba continua</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="info-box ok">
+    <strong>✅ Buena práctica: Estado de Carga mínimo (SoC_min)</strong>
+    <p>Configurar SoC_min = 20% para LFP garantiza longevidad. El sistema no debe drenar bajo este umbral ni siquiera en modo emergencia. Programar alarma comunitaria a SoC = 30%.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ MÓDULO 4 ═══════════════════════════ -->
+<section class="module" id="m4">
+  <span class="mod-tag">Módulo 4</span>
+  <h2 class="mod-title">Flujo de Energía y Lógica de Control</h2>
+  <p class="mod-desc">Entender cómo fluye la energía en cada escenario del día es esencial para programar el EMS (Energy Management System) correctamente.</p>
+
+  <!-- FLOW DIAGRAM DAY -->
+  <h3 style="color:var(--solar); margin: 1rem 0 .5rem;">☀️ Escenario Diurno — Producción FV Alta</h3>
+  <div class="flow">
+    <div class="flow-node fn-solar">
+      <span class="flow-icon">☀️</span>
+      <span class="flow-label">Paneles FV</span>
+      <span class="flow-sub">Generación máxima</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-inv">
+      <span class="flow-icon">🔄</span>
+      <span class="flow-label">Inversor MPPT</span>
+      <span class="flow-sub">DC → AC / Bus DC</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-load">
+      <span class="flow-icon">💧</span>
+      <span class="flow-label">Bomba APR</span>
+      <span class="flow-sub">Prioridad 1</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-bess">
+      <span class="flow-icon">🔋</span>
+      <span class="flow-label">Carga BESS</span>
+      <span class="flow-sub">Prioridad 2</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-grid">
+      <span class="flow-icon">🏭</span>
+      <span class="flow-label">Inyección Red</span>
+      <span class="flow-sub">Netbilling — P3</span>
+    </div>
+  </div>
+
+  <!-- FLOW NIGHT -->
+  <h3 style="color:var(--bess); margin: 1.5rem 0 .5rem;">🌙 Escenario Nocturno — Sin Generación FV</h3>
+  <div class="flow">
+    <div class="flow-node fn-bess">
+      <span class="flow-icon">🔋</span>
+      <span class="flow-label">BESS Descarga</span>
+      <span class="flow-sub">Fuente principal</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-inv">
+      <span class="flow-icon">🔄</span>
+      <span class="flow-label">Inversor</span>
+      <span class="flow-sub">DC → AC</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-load">
+      <span class="flow-icon">💧</span>
+      <span class="flow-label">Bomba APR</span>
+      <span class="flow-sub">Continúa operando</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-grid">
+      <span class="flow-icon">🏭</span>
+      <span class="flow-label">Red (backup)</span>
+      <span class="flow-sub">Solo si BESS &lt; 20%</span>
+    </div>
+  </div>
+
+  <!-- FLOW CLOUDY -->
+  <h3 style="color:var(--muted); margin: 1.5rem 0 .5rem;">☁️ Escenario Nublado / Parcial</h3>
+  <div class="flow">
+    <div class="flow-node fn-solar">
+      <span class="flow-icon">⛅</span>
+      <span class="flow-label">FV Parcial</span>
+      <span class="flow-sub">10–40% nominal</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-bess">
+      <span class="flow-icon">🔋</span>
+      <span class="flow-label">BESS Descarga</span>
+      <span class="flow-sub">Complementa déficit</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-inv">
+      <span class="flow-icon">🔄</span>
+      <span class="flow-label">Inversor</span>
+      <span class="flow-sub">Mezcla fuentes</span>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-load">
+      <span class="flow-icon">💧</span>
+      <span class="flow-label">Bomba APR</span>
+      <span class="flow-sub">Operación normal</span>
+    </div>
+  </div>
+
+  <hr class="sep"/>
+
+  <h3 style="color:var(--accent); margin-bottom:.8rem;">🧠 Lógica de Control EMS — Árbol de Decisión</h3>
+  <div class="card" style="max-width:640px;">
+    <div class="formula" style="white-space:pre; line-height:1.9;">
+CADA CICLO (1 min):
+  SI P_FV &gt; P_bomba + P_umbral_carga:
+    → Cargar BESS al máximo posible
+    → Si BESS = 100% → Inyectar excedente (Netbilling)
+  SINO SI SoC &gt; 20%:
+    → Descargar BESS para cubrir bomba
+    → Si P_FV &gt; 0 → FV + BESS juntos
+  SINO:  <span class="comment">// BESS en mínimo de seguridad</span>
+    → Red como respaldo (si disponible)
+    → Alarma comunitaria vía SMS/SCADA
+    </div>
+  </div>
+
+  <div class="img-ph">
+    <div class="ph-icon">📈</div>
+    <div class="ph-title">GRÁFICO: Perfil de carga/descarga BESS a lo largo del día (24h)</div>
+    <span>Eje X: Hora del día | Eje Y: SoC % y Potencia kW</span>
+    <span>Curvas: Generación FV (amarillo), Consumo bomba (azul), SoC BESS (verde), Inyección red (rojo)</span>
+    <span style="font-size:.75rem;color:#475569;">[ Generar con datos de simulación PVsyst o SolarEdge Site Designer ]</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ MÓDULO 5 ═══════════════════════════ -->
+<section class="module" id="m5">
+  <span class="mod-tag">Módulo 5</span>
+  <h2 class="mod-title">Economía Energética: Netbilling y Precio de Energía</h2>
+  <p class="mod-desc">La Ley 21.118 (2019) establece el marco de remuneración para PMGD &lt; 100 kW conectados en distribución. Comprender el precio de inyección y la tarifa de compra es fundamental para el flujo de caja del proyecto.</p>
+
+  <div class="two-col">
+    <div class="card">
+      <h3>📜 Marco Legal — Ley 21.118 Netbilling</h3>
+      <ul>
+        <li>Aplica a instalaciones ≤ 300 kW (PMGD pequeño).</li>
+        <li>La distribuidora <strong>debe</strong> comprar excedentes al precio de nodo del segmento de transmisión.</li>
+        <li>Precio de inyección ≈ <strong>precio de nodo medio tension</strong> publicado semestralmente por CNE.</li>
+        <li>Liquidación mensual: compensación en boleta eléctrica.</li>
+        <li>Contrato de conexión con distribuidora (SAESA, CGE, Chilquinta, etc.).</li>
+        <li>Registro en SEC: Formulario PMGD obligatorio.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>💰 Precios de Referencia (2024)</h3>
+      <ul>
+        <li><strong>Precio compra red (BT1):</strong> $120–$155 CLP/kWh</li>
+        <li><strong>Precio inyección Netbilling:</strong> $60–$90 CLP/kWh (≈50-60% precio compra)</li>
+        <li><strong>Cargo fijo distribución:</strong> $3.500–$8.000 CLP/mes</li>
+        <li><strong>Cargo potencia:</strong> $1.500–$2.500 CLP/kW·mes (horario punta)</li>
+        <li>Fuente: CNE — Decreto Tarifario vigente</li>
+        <li>Nota: precios varían por distribuidora y zona.</li>
+      </ul>
+    </div>
+  </div>
+
+  <hr class="sep"/>
+
+  <h3 style="color:var(--accent); margin-bottom:.8rem;">Indicadores Económicos del Proyecto</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Indicador</th>
+          <th>Definición</th>
+          <th>Fórmula / Referencia</th>
+          <th>Target APR &lt; 100 kW</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>LCOE</strong></td>
+          <td>Costo Nivelado de Energía</td>
+          <td>CAPEX_total / (E_anual × años_vida)</td>
+          <td><span class="tag-ok">≤ $70 USD/MWh</span></td>
+        </tr>
+        <tr>
+          <td><strong>TIR</strong></td>
+          <td>Tasa Interna de Retorno</td>
+          <td>Flujos descontados = 0</td>
+          <td><span class="tag-ok">≥ 12%</span></td>
+        </tr>
+        <tr>
+          <td><strong>VAN</strong></td>
+          <td>Valor Actual Neto</td>
+          <td>Σ(CF_t / (1+r)^t) – CAPEX</td>
+          <td><span class="tag-ok">&gt; 0 con r=10%</span></td>
+        </tr>
+        <tr>
+          <td><strong>Payback</strong></td>
+          <td>Período de recuperación simple</td>
+          <td>CAPEX / Ahorro_anual</td>
+          <td><span class="tag-ok">6–10 años</span></td>
+        </tr>
+        <tr>
+          <td><strong>Factor Planta</strong></td>
+          <td>Uso real vs capacidad nominal</td>
+          <td>E_anual / (Ppico × 8.760h)</td>
+          <td><span class="tag-ok">18–25% (Chile central)</span></td>
+        </tr>
+        <tr>
+          <td><strong>Ingresos Netbilling</strong></td>
+          <td>Venta de excedentes</td>
+          <td>E_inyectada × P_nodo_CNE</td>
+          <td>Depende del sizing</td>
+        </tr>
+        <tr>
+          <td><strong>Ahorro directo</strong></td>
+          <td>Energía propia no comprada</td>
+          <td>E_autoconsumo × P_tarifa_BT1</td>
+          <td>Principal fuente de valor</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="info-box info">
+    <strong>📌 Estrategia de sizing para maximizar rentabilidad</strong>
+    <p>En APR el objetivo NO es maximizar inyección — es maximizar autoconsumo. La diferencia entre precio de compra (~$140 CLP/kWh) y precio de inyección (~$75 CLP/kWh) hace que cada kWh autoconsumido valga el doble que uno inyectado. Dimensionar el FV para cubrir ~110–120% de la demanda anual es el óptimo económico típico.</p>
+  </div>
+
+  <div class="formula" style="margin-top:1rem;">
+    Ahorro_anual [CLP] = E_autoconsumo × P_tarifa + E_inyectada × P_nodo<br/>
+    <span class="comment">// Ejemplo: 40 MWh/año × $140 + 8 MWh × $75 = $6.200.000 CLP/año</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ MÓDULO 6 ═══════════════════════════ -->
+<section class="module" id="m6">
+  <span class="mod-tag">Módulo 6</span>
+  <h2 class="mod-title">Reposición de Activos y Desvalorización</h2>
+  <p class="mod-desc">Un error frecuente en proyectos APR es no presupuestar las reposiciones durante el ciclo de vida. El proyecto debe contemplar estos costos en el flujo de caja para ser financieramente robusto.</p>
+
+  <h3 style="color:var(--accent); margin-bottom:.8rem;">Vida Útil por Componente</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Componente</th>
+          <th>Vida Útil Técnica</th>
+          <th>Degradación Anual</th>
+          <th>Reposición a los (años)</th>
+          <th>Costo reposición (ref. USD)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Módulos FV monocristalinos</td>
+          <td>25–30 años</td>
+          <td>0.4–0.7% / año</td>
+          <td>Sin reposición en horizonte 25a</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>Inversor string / híbrido</td>
+          <td>10–15 años</td>
+          <td>Falla eventual</td>
+          <td>10–12 años</td>
+          <td>$800–$2.500</td>
+        </tr>
+        <tr>
+          <td>BESS LFP (ciclos)</td>
+          <td>12–15 años (a 80% DoD)</td>
+          <td>2–3% capacidad / año</td>
+          <td>12–15 años</td>
+          <td>$6.000–$20.000 (40 kWh)</td>
+        </tr>
+        <tr>
+          <td>BMS (Battery Mgmt System)</td>
+          <td>10–15 años</td>
+          <td>—</td>
+          <td>Con BESS</td>
+          <td>Incluido en BESS</td>
+        </tr>
+        <tr>
+          <td>Cableado DC (secciones expuestas)</td>
+          <td>20–25 años</td>
+          <td>—</td>
+          <td>20 años</td>
+          <td>$200–$600</td>
+        </tr>
+        <tr>
+          <td>Protecciones eléctricas (disyuntores)</td>
+          <td>15–20 años</td>
+          <td>—</td>
+          <td>15 años</td>
+          <td>$150–$400</td>
+        </tr>
+        <tr>
+          <td>Bomba sumergible (componente APR)</td>
+          <td>8–12 años</td>
+          <td>Desgaste mecánico</td>
+          <td>10 años</td>
+          <td>$1.500–$4.000</td>
+        </tr>
+        <tr>
+          <td>Estructura soporte (aluminio/acero galv.)</td>
+          <td>25–30 años</td>
+          <td>—</td>
+          <td>Sin reposición en horizonte</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>Monitoreo / SCADA / Comunicaciones</td>
+          <td>5–8 años</td>
+          <td>—</td>
+          <td>6–8 años</td>
+          <td>$300–$800</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr class="sep"/>
+
+  <h3 style="color:var(--accent); margin-bottom:.8rem;">Desvalorización y Fondo de Reposición</h3>
+  <div class="two-col">
+    <div class="card">
+      <h3>📉 Degradación FV — Impacto en Ingresos</h3>
+      <p style="margin-bottom:.7rem;">Los módulos pierden potencia linealmente. Un sistema bien diseñado debe garantizar mínimo 80% de potencia al año 25 (garantía lineal de fabricante).</p>
+      <div class="formula">
+        P_año_n = P_nominal × (1 - deg × n)<br/>
+        <span class="comment">// deg = 0.005 → P_año_25 = P_nom × 0.875</span><br/>
+        E_año_n = E_año_1 × (1 - 0.005)^(n-1)
+      </div>
+      <p style="margin-top:.7rem; font-size:.85rem; color:var(--muted);">Ejemplo: Sistema 50 kWp genera 75 MWh en año 1 → 65.6 MWh en año 25 (87.5% del nominal).</p>
+    </div>
+    <div class="card">
+      <h3>💼 Fondo de Reposición — Método Lineal</h3>
+      <p style="margin-bottom:.7rem;">El comité APR debe acumular mensualmente una reserva para financiar reposiciones sin endeudarse.</p>
+      <div class="formula">
+        Cuota_mensual = Σ (Costo_reposición_i / Años_hasta_reposición_i) / 12
+      </div>
+      <p style="margin-top:.5rem; font-size:.85rem; color:var(--muted);">Ejemplo simplificado (proyecto 40 kWh + inversor 15 kW):</p>
+      <ul style="font-size:.83rem; color:var(--muted); padding-left:1.2rem; margin-top:.5rem;">
+        <li>BESS año 13: $12.000 / 13 = $923/año</li>
+        <li>Inversor año 11: $1.500 / 11 = $136/año</li>
+        <li>Total reserva: ~$89 USD/mes</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="img-ph">
+    <div class="ph-icon">📊</div>
+    <div class="ph-title">GRÁFICO: Flujo de Caja del Proyecto a 25 años</div>
+    <span>Barras anuales: Ahorro energético (verde) — Costos O&M (naranja) — Reposiciones (rojo) — Flujo neto acumulado (línea azul)</span>
+    <span>Marcar hitos: Reposición BESS año 13, Reposición inversor año 11, Payback estimado año 7</span>
+    <span style="font-size:.75rem;color:#475569;">[ Generar en Excel/Python con datos del proyecto específico ]</span>
+  </div>
+
+  <div class="info-box warn">
+    <strong>⚠️ Error común en evaluaciones APR</strong>
+    <p>Incluir el costo de reposición de la bomba sumergible en el flujo de caja del proyecto FV. Si bien la bomba es componente del APR, su vida útil coincide con el horizonte del proyecto y debe aparecer explícitamente en el análisis de sensibilidad. Los proyectos con bombas antiguas (8+ años) deben contemplar reposición inmediata como condición del diseño.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ MÓDULO 7 ═══════════════════════════ -->
+<section class="module" id="m7">
+  <span class="mod-tag">Módulo 7</span>
+  <h2 class="mod-title">Checklist Normativa SEC y Tramitación</h2>
+  <p class="mod-desc">El cumplimiento regulatorio no es opcional. La SEC puede paralizar o rechazar proyectos por incumplimientos documentales o técnicos. Use este checklist en cada proyecto.</p>
+
+  <div class="two-col">
+
+    <!-- CHECKLIST TÉCNICO -->
+    <div>
+      <h3 style="color:var(--accent); margin-bottom:.8rem;">⚙️ Checklist Técnico — Componentes</h3>
+      <ul class="checklist">
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Módulos FV certificados IEC 61215 / IEC 61730</strong>
+            <span class="chk-meta">Exigido por SEC. Verificar en registro de equipos CNE/SEC.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Inversor con certificación IEC 62109-1 y 62109-2</strong>
+            <span class="chk-meta">Anti-island protection obligatoria para conexión a red.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>BESS con certificación IEC 62619 (seguridad) y UL 9540</strong>
+            <span class="chk-meta">Para instalaciones indoor exigir también UL 9540A (propagación térmica).</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Protección contra sobretensiones (SPD) en DC y AC</strong>
+            <span class="chk-meta">RIC N°8 — Categoría II en AC, Categoría II en DC.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Interruptor de desconexión DC accesible (string combiner)</strong>
+            <span class="chk-meta">Fusibles por string + seccionador de mantenimiento.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box warn"><span>!</span></div>
+          <div>
+            <strong>Cable DC con aislación UV doble, 1.8 kV DC mínimo</strong>
+            <span class="chk-meta">Usar cable tipo PV1-F o H1Z2Z2-K. No usar cable de baja tensión estándar en DC.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Sistema de puesta a tierra (SPT) según RIC N°6</strong>
+            <span class="chk-meta">Resistencia ≤ 5 Ω para instalaciones en MT. ≤ 10 Ω en BT.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Extintor CO₂ o polvo seco en sala BESS</strong>
+            <span class="chk-meta">Nunca usar agua en baterías de Li-Ion.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box warn"><span>!</span></div>
+          <div>
+            <strong>Ventilación adecuada en sala BESS (ATEX si aplica)</strong>
+            <span class="chk-meta">LFP genera H₂ mínimo pero reglamento exige ventilación natural o forzada.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Medidor bidireccional homologado por distribuidora</strong>
+            <span class="chk-meta">Coordinación previa con distribuidora — puede tomar 4–8 semanas.</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- CHECKLIST NORMATIVO -->
+    <div>
+      <h3 style="color:var(--accent); margin-bottom:.8rem;">📋 Checklist Normativo — Tramitación</h3>
+      <ul class="checklist">
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Proyecto eléctrico firmado por Instalador Eléctrico Autorizado SEC (Clase A)</strong>
+            <span class="chk-meta">Exigido para toda instalación &gt; 10 kW o con BESS.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Declaración de Instalación (DI) ingresada al sistema SEC en Línea</strong>
+            <span class="chk-meta">Antes de energizar. Incluir planos, memoria de cálculo y lista de materiales.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Contrato de conexión con distribuidora (Netbilling)</strong>
+            <span class="chk-meta">Formulario PMGD. Distribuidora tiene 30 días hábiles para responder.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box warn"><span>!</span></div>
+          <div>
+            <strong>Registro en la CNE (para proyectos que inyectan &gt; 0 kWh)</strong>
+            <span class="chk-meta">Requerimiento derivado de Ley 21.118 — verificar estado con CNE.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Estudio de impacto en red (si P_inyección &gt; 20% de transformador)</strong>
+            <span class="chk-meta">La distribuidora puede exigirlo. Solicitar capacidad disponible antes del diseño.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Permiso de edificación municipal (sala BESS)</strong>
+            <span class="chk-meta">Si la sala BESS supera 5 m² o es estructura nueva, exige DOM.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box warn"><span>!</span></div>
+          <div>
+            <strong>Coordinación con DGA si APR usa agua subterránea</strong>
+            <span class="chk-meta">El proyecto eléctrico no requiere DGA, pero el pozo sí debe estar regularizado.</span>
+          </div>
+        </li>
+        <li>
+          <div class="chk-box ok"><span>✓</span></div>
+          <div>
+            <strong>Protocolo de puesta en marcha y pruebas de aislación</strong>
+            <span class="chk-meta">Megado de cables DC (&gt; 1 MΩ), prueba de anti-island, carga/descarga BESS al 100%.</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="info-box info">
+    <strong>📖 RIC N°6 y RIC N°8 — Puntos clave para FV</strong>
+    <p>RIC N°6 (Reglamento Instalaciones de Corriente Débil, 2002 actualiz. 2019): rige puesta a tierra, distancias de seguridad y señalización en instalaciones eléctricas. RIC N°8 (Instalaciones Eléctricas Interiores): define requisitos de protección diferencial (IDR), sobrecorriente y secciones de conductores. Ambos se aplican conjuntamente con el Reglamento de Generación Distribuida (DS N°244 / DS N°71 MEN).</p>
+  </div>
+
+  <!-- TIMELINE TRAMITACIÓN -->
+  <h3 style="color:var(--accent); margin: 1.5rem 0 .8rem;">📅 Timeline típico de tramitación</h3>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <h4>Semana 1–2: Ingeniería y prefactibilidad</h4>
+      <p>Levantamiento carga, irradiación (PVGIS/NASA), consulta capacidad distribuidora, cotización equipos.</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <h4>Semana 3–4: Proyecto eléctrico y DI SEC</h4>
+      <p>Proyecto firmado por Instalador Clase A. Ingreso DI en plataforma SEC en Línea. Inicio proceso distribuidora.</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <h4>Semana 5–10: Aprobación distribuidora + adquisición equipos</h4>
+      <p>La distribuidora tiene 30 días hábiles. Importación de equipos: 4–6 semanas (China/Europa). Coordinar paralelamente.</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <h4>Semana 11–13: Instalación física</h4>
+      <p>Estructura + paneles (2–3 días). Cableado + BESS + inversor (2–3 días). Conexión a tablero APR (1 día).</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <h4>Semana 14: Puesta en marcha y energización</h4>
+      <p>Pruebas, megado, configuración EMS. Coordinación con distribuidora para instalación medidor bidireccional.</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot" style="background:var(--ok);"></div>
+      <h4>Semana 15–16: Recepción SEC y activación Netbilling</h4>
+      <p>Inspección SEC (puede ser virtual). Primera boleta con crédito Netbilling al mes siguiente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ MÓDULO 8 ═══════════════════════════ -->
+<section class="module" id="m8">
+  <span class="mod-tag">Módulo 8</span>
+  <h2 class="mod-title">Caso Práctico Completo — APR Sector Los Boldos</h2>
+  <p class="mod-desc">Caso de diseño completo aplicando todos los módulos anteriores. APR ficticio representativo del Valle Central de Chile.</p>
+
+  <div class="metrics">
+    <div class="metric"><div class="val">7.5 kW</div><div class="lbl">Bomba APR</div></div>
+    <div class="metric"><div class="val">18 kWp</div><div class="lbl">FV instalado</div></div>
+    <div class="metric"><div class="val">40 kWh</div><div class="lbl">BESS LFP</div></div>
+    <div class="metric"><div class="val">5.4 HSP</div><div class="lbl">Irradiación zona</div></div>
+    <div class="metric"><div class="val">76%</div><div class="lbl">Autoconsumo FV</div></div>
+    <div class="metric"><div class="val">7.8 años</div><div class="lbl">Payback est.</div></div>
+  </div>
+
+  <div class="two-col" style="margin-top:1.5rem;">
+    <div class="card">
+      <h3>📐 Sizing FV</h3>
+      <ul>
+        <li>Consumo bomba: 7.5 kW × 8 h/día = 60 kWh/día</li>
+        <li>E_FV_requerida = 60 / PR / HSP = 60 / 0.82 / 5.4 = 13.5 kWp mínimo</li>
+        <li>Se instala 18 kWp (133% demanda) → 15% excedente para inyección</li>
+        <li>Configuración: 36 paneles × 500 Wp monocristalino</li>
+        <li>Inversor híbrido: Huawei SUN2000-20KTL-M0 (20 kW)</li>
+        <li>2 strings × 18 paneles, Voc_string = 820 V (ok &lt; 1.000 V)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🔋 Sizing BESS</h3>
+      <ul>
+        <li>Bombeo nocturno: 4 h × 7.5 kW = 30 kWh útiles</li>
+        <li>E_nominal = 30 / 0.80 = 37.5 kWh → elegir 40 kWh LFP</li>
+        <li>Equipo: BYD HVS 40.0 (40 kWh, 8 módulos × 5 kWh, LFP)</li>
+        <li>C_rate máximo: 7.5 kW / 40 kWh = 0.19C ✔</li>
+        <li>SoC mínimo configurado: 20% (reserva = 8 kWh)</li>
+        <li>Autonomía sin FV: 40×0.8 / 7.5 = 4.3 horas bombeo</li>
+      </ul>
+    </div>
+  </div>
+
+  <hr class="sep"/>
+
+  <h3 style="color:var(--accent); margin-bottom:.8rem;">💰 Evaluación Económica a 25 años</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ítem</th>
+          <th>Cantidad / Detalle</th>
+          <th>Costo USD</th>
+          <th>Año ocurrencia</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="4" style="color:var(--solar); font-weight:700; background:#1a1100;">CAPEX INICIAL</td>
+        </tr>
+        <tr>
+          <td>Paneles FV 36 × 500 Wp</td>
+          <td>18.000 Wp Tier 1 — suministro + instalación</td>
+          <td>$7.200</td>
+          <td>Año 0</td>
+        </tr>
+        <tr>
+          <td>Inversor Huawei SUN2000-20KTL híbrido</td>
+          <td>Con MPPT integrado, WiFi, anti-island</td>
+          <td>$3.500</td>
+          <td>Año 0</td>
+        </tr>
+        <tr>
+          <td>BESS BYD HVS 40.0 (40 kWh LFP)</td>
+          <td>8 módulos × 5 kWh, BMS integrado</td>
+          <td>$11.500</td>
+          <td>Año 0</td>
+        </tr>
+        <tr>
+          <td>Estructura + instalación civil</td>
+          <td>Aluminio anodizado + hormigón</td>
+          <td>$2.500</td>
+          <td>Año 0</td>
+        </tr>
+        <tr>
+          <td>Cableado DC/AC + protecciones</td>
+          <td>PV1-F, SPD, disyuntores</td>
+          <td>$1.800</td>
+          <td>Año 0</td>
+        </tr>
+        <tr>
+          <td>Ingeniería + tramitación SEC</td>
+          <td>Proyecto, DI, coordinación dist.</td>
+          <td>$2.500</td>
+          <td>Año 0</td>
+        </tr>
+        <tr>
+          <td><strong>CAPEX TOTAL</strong></td>
+          <td></td>
+          <td><strong>$29.000</strong></td>
+          <td>Año 0</td>
+        </tr>
+        <tr>
+          <td colspan="4" style="color:var(--ok); font-weight:700; background:#051a0c;">INGRESOS ANUALES</td>
+        </tr>
+        <tr>
+          <td>Ahorro energético autoconsumo</td>
+          <td>22 MWh × $0.155 USD/kWh <span style="font-size:.78rem;color:#64748b;">(18 kWp × 5.4 HSP × PR 0.82 = 29 MWh/año; 76% autoconsumido)</span></td>
+          <td><span class="tag-ok">$3.410/año</span></td>
+          <td>Año 1–25</td>
+        </tr>
+        <tr>
+          <td>Ingresos Netbilling</td>
+          <td>7 MWh × $0.083 USD/kWh</td>
+          <td><span class="tag-ok">$581/año</span></td>
+          <td>Año 1–25</td>
+        </tr>
+        <tr>
+          <td><strong>Total ingresos año 1</strong></td>
+          <td></td>
+          <td><strong>$3.991/año</strong></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="color:var(--danger); font-weight:700; background:#1a0505;">REPOSICIONES Y O&M</td>
+        </tr>
+        <tr>
+          <td>O&M anual (limpieza, monitoreo)</td>
+          <td>1% del CAPEX</td>
+          <td>$290/año</td>
+          <td>Año 1–25</td>
+        </tr>
+        <tr>
+          <td>Reposición inversor</td>
+          <td>Huawei SUN2000-20KTL</td>
+          <td>$3.500</td>
+          <td>Año 12</td>
+        </tr>
+        <tr>
+          <td>Reposición BESS</td>
+          <td>BYD HVS 40.0 (precio proyectado -40%)</td>
+          <td>$7.200</td>
+          <td>Año 14</td>
+        </tr>
+        <tr>
+          <td>Reposición monitoreo SCADA</td>
+          <td>Logger + comunicaciones</td>
+          <td>$400</td>
+          <td>Año 8</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="metrics" style="margin-top:1.5rem;">
+    <div class="metric"><div class="val">$3.991</div><div class="lbl">Ingreso año 1 (USD)</div></div>
+    <div class="metric"><div class="val">7.8 años</div><div class="lbl">Payback simple</div></div>
+    <div class="metric"><div class="val">~11%</div><div class="lbl">TIR del proyecto</div></div>
+    <div class="metric"><div class="val">$70/MWh</div><div class="lbl">LCOE estimado</div></div>
+    <div class="metric"><div class="val">25 años</div><div class="lbl">Horizonte evaluación</div></div>
+  </div>
+
+  <div class="info-box info" style="font-size:.83rem; margin-top:.8rem;">
+    <strong>🔢 Verificación de consistencia financiera</strong>
+    <p>CAPEX $29.000 / Ahorro neto anual ($3.991 − $290 O&M = $3.701) = <strong>7.8 años payback</strong> ✔ — TIR ~11% calculada sobre flujo de 25 años con reposiciones descontadas a la misma tasa (NPV ≈ 0 a 11%). Generación anual FV: 18 kWp × 5.4 HSP × PR 0.82 × 365 d ≈ <strong>29 MWh/año</strong>; 22 MWh autoconsumidos + 7 MWh inyectados.</p>
+  </div>
+
+  <div class="info-box ok">
+    <strong>✅ Conclusión del caso práctico</strong>
+    <p>El proyecto muestra TIR ~11% y payback de 7.8 años — robusto incluso sin subsidios. La clave es el alto autoconsumo (76% de la generación) y la eliminación del costo energético BT1. Con subsidio FPA (Fondo de Protección Ambiental) o FNDR regional, el payback baja a 4–5 años. Priorizar siempre solicitar fondos públicos disponibles (CORFO, SUBDERE, MOP-APR).</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ FUENTES ═══════════════════════════ -->
+<hr class="sep"/>
+<div class="sources">
+  <h3>📚 Fuentes y Referencias Normativas</h3>
+  <ul>
+    <li><strong>Ley 21.118</strong> — Modifica la Ley General de Servicios Eléctricos para promocionar la generación distribuida. Diario Oficial, noviembre 2019.</li>
+    <li><strong>DS N°244 MEN (2005) y modificaciones DS N°71 (2023)</strong> — Reglamento de instalaciones de generación distribuida conectadas a la red de distribución.</li>
+    <li><strong>RIC N°6</strong> — Reglamento Instalaciones de Corriente Fuerte (Baja Tensión). SEC Chile, versión actualizada 2019.</li>
+    <li><strong>RIC N°8</strong> — Instalaciones Eléctricas de Interior. SEC Chile.</li>
+    <li><strong>CNE — Informe de Precio de Nodo</strong> — Publicación semestral de precios de nodo de MT. cnenegía.gob.cl</li>
+    <li><strong>IEC 61215:2021</strong> — Terrestrial photovoltaic (PV) modules — Design qualification and type approval.</li>
+    <li><strong>IEC 62109-1/2:2010</strong> — Safety of power converters for use in photovoltaic power systems.</li>
+    <li><strong>IEC 62619:2022</strong> — Secondary lithium cells and batteries for use in industrial applications — Safety requirements.</li>
+    <li><strong>UL 9540:2023</strong> — Standard for Energy Storage Systems and Equipment (BESS instalaciones)</li>
+    <li><strong>Ministerio de Energía Chile</strong> — "Guía para Proyectos de Autoconsumo y Generación Distribuida", 2022. energia.gob.cl</li>
+    <li><strong>MOP — Programa APR</strong> — Bases técnicas y condiciones generales para proyectos de agua potable rural. mop.gob.cl</li>
+    <li><strong>PVGIS (JRC Europa)</strong> — Herramienta online de irradiación solar. re.jrc.ec.europa.eu/pvg_tools</li>
+    <li><strong>Ministerio de Energía — SIGER</strong> — Sistema de Información Geográfica de Energía. siger.energia.gob.cl</li>
+    <li><strong>CORFO — Línea de financiamiento eficiencia energética</strong> — Para organizaciones sin fines de lucro como comités APR. corfo.cl</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+<footer style="margin-top:3rem; padding-top:1.5rem; border-top:1px solid var(--border); text-align:center; color:var(--muted); font-size:.8rem;">
+  <p>Curso Técnico FV + BESS para APR Chile — Versión 1.0 — Junio 2026</p>
+  <p style="margin-top:.3rem;">Basado en normativa vigente SEC, CNE y Ministerio de Energía de Chile. Verifique vigencia de precios y regulaciones antes de proyectar.</p>
+</footer>
+
+</div><!-- /wrapper -->
+</body>
+</html>
